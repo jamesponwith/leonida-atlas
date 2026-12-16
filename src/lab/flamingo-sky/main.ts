@@ -1,4 +1,5 @@
 import "./style.css"
+import { localFetch } from "../../web/LocalApi.ts"
 import { constellation, project, type Feature, type Star } from "./sky.ts"
 
 const element = <T extends Element>(selector: string) => document.querySelector<T>(selector)!
@@ -22,7 +23,7 @@ async function select(star: Star) {
   const current = ++request
   detail.replaceChildren(node("p", "Reading the Atlas…"))
   try {
-    const response = await fetch(`/api/v1/places/${encodeURIComponent(star.id)}`)
+    const response = await localFetch(`/api/v1/places/${encodeURIComponent(star.id)}`)
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     const data = await response.json() as {
       hit: { url: string; place: { name: string; area: Array<string>; hint?: string; description?: string; confidence: string; sources: Array<string>; position: { x: number; y: number } } }
@@ -83,7 +84,7 @@ element<HTMLButtonElement>("#shuffle").addEventListener("click", () => {
 })
 
 try {
-  const response = await fetch("/api/v1/layers/collectibles/features")
+  const response = await localFetch("/api/v1/layers/collectibles/features")
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   const data = await response.json() as { features: Array<Feature> }
   stars = project(data.features)

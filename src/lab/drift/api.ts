@@ -1,6 +1,7 @@
 import { Effect, Schema } from "effect"
 import { Place, Source } from "../../domain/Atlas.ts"
 import { PlaceHit } from "../../domain/Queries.ts"
+import { localFetch } from "../../web/LocalApi.ts"
 import { decodeLand, type LandCollection } from "./geo.ts"
 import {
   cipherRoute,
@@ -49,7 +50,7 @@ export class DriftApiError extends Schema.TaggedError<DriftApiError, { readonly 
 const getJson = (url: string) =>
   Effect.tryPromise({
     try: async (signal) => {
-      const response = await fetch(url, {
+      const response = await localFetch(url, {
         headers: { accept: "application/json" },
         signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)])
       })
@@ -65,7 +66,7 @@ const decode = <A>(url: string, parse: (value: unknown) => A) =>
     catch: () => new DriftApiError({ reason: `Unexpected Atlas response from ${url}` })
   })))
 
-export const loadCoastline: Effect.Effect<LandCollection, DriftApiError> = decode("/basemap/land.geojson", decodeLand)
+export const loadCoastline: Effect.Effect<LandCollection, DriftApiError> = decode(`${import.meta.env.BASE_URL}basemap/land.geojson`, decodeLand)
 
 const getAtlas = <A>(url: string, schema: Schema.Decoder<A>) =>
   getJson(url).pipe(

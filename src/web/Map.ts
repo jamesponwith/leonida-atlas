@@ -245,9 +245,9 @@ export const AttachMap = Mount.makeStream(
       const engine: MapEngine = yield* Effect.acquireRelease(
         Effect.sync(() =>
           new MapEngine(node, {
-            lo: `/world/${world.lo.file}`,
-            hi: `/world/${world.hi.file}`,
-            ids: `/world/${world.ids.file}`,
+            lo: `${import.meta.env.BASE_URL}world/${world.lo.file}`,
+            hi: `${import.meta.env.BASE_URL}world/${world.hi.file}`,
+            ids: `${import.meta.env.BASE_URL}world/${world.ids.file}`,
             style: mapStyle(themeById(currentThemeId())),
             // The centre stays over the island (and a little sea); past it, the map rubber-bands back.
             bounds: { minX: SHELL_BOUNDS.minX - 600, minY: SHELL_BOUNDS.minY - 600, maxX: SHELL_BOUNDS.maxX + 600, maxY: SHELL_BOUNDS.maxY + 600 },

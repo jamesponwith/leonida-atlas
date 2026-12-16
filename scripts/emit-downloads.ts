@@ -40,7 +40,7 @@ const manifest = {
   name: "Leonida Atlas dataset",
   version,
   builtAt: atlas.builtAt,
-  licence: "Each record carries its sources; licences per source are in `sources` inside atlas.json and at https://gta.phall.io/api/overview. Facts derived from GTA Atlas are CC BY-SA 4.0; gtadb.org and gta6help data are CC BY 4.0.",
+  licence: "Each record carries its sources; licences per source are in `sources` inside atlas.json. Facts derived from GTA Atlas are CC BY-SA 4.0; gtadb.org and gta6help data are CC BY 4.0.",
   files: files.map((f) => {
     writeFileSync(`${out}/${f.name}`, f.body)
     return { name: f.name, url: `${SITE}/downloads/${f.name}`, mediaType: f.mediaType, bytes: Buffer.byteLength(f.body), sha256: sha256(f.body), description: f.description }
@@ -56,7 +56,7 @@ writeFileSync(`${out}/index.html`, `<!doctype html>
 <meta name="description" content="The whole Leonida Atlas dataset for offline use: JSON, NDJSON and GeoJSON, version ${version}.">
 <style>body{font:16px/1.55 ui-sans-serif,system-ui,sans-serif;color:#d6e0e6;background:#0b1d2a;max-width:60rem;margin:0 auto;padding:2rem 1.25rem}a{color:#7dd3fc}h1{color:#fff}table{border-collapse:collapse;font-size:.9rem}td,th{border-bottom:1px solid #ffffff1a;padding:.4rem;text-align:left;vertical-align:top}code{font-size:.75rem;word-break:break-all}</style></head>
 <body><p><a href="/">Leonida Atlas</a></p><h1>Downloads</h1>
-<p>Data version <code>${version}</code>, built ${atlas.builtAt}. Checksums and licences are in <a href="manifest.json">manifest.json</a>. Every record names its sources; see <a href="/api/overview">/api/overview</a> for each source's licence.</p>
+<p>Data version <code>${version}</code>, built ${atlas.builtAt}. Checksums and licences are in <a href="manifest.json">manifest.json</a>. Every record names its sources; <code>sources</code> in <a href="atlas.json">atlas.json</a> gives each source's licence.</p>
 <table><thead><tr><th>File</th><th>Size</th><th>SHA-256</th><th>Contents</th></tr></thead><tbody>${manifest.files.map(row).join("")}</tbody></table>
 </body></html>
 `)

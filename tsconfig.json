@@ -37,7 +37,6 @@
     "src/**/*.ts",
     "scripts/**/*.ts",
     "test/**/*.ts",
-    "alchemy.run.ts",
     "vite.config.ts"
   ]
 }

@@ -1,6 +1,6 @@
 /**
  * Builds data/atlas.db (SQLite) for `bun run serve`, straight from
- * data/atlas.json, so it is never stale and needs no `data:sql` first. It is
+ * data/atlas.json, so it is never stale and needs no `data:db` first. It is
  * built aside and renamed into place: a failed build keeps the last good one.
  */
 import { Database } from "bun:sqlite"

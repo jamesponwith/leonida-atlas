@@ -1,8 +1,8 @@
-import { STATEMENT_SEPARATOR } from "../../src/atlas/Store.ts"
 import type { AtlasData } from "../../src/domain/Atlas.ts"
 import type { Entity } from "../../src/domain/Knowledge.ts"
 
-export { STATEMENT_SEPARATOR }
+/** Separates the statements of the generated SQL script, so they run one at a time. */
+export const STATEMENT_SEPARATOR = "\n-- @@\n"
 
 const q = (value: string | number | null | undefined): string => {
   if (value === null || value === undefined) return "NULL"

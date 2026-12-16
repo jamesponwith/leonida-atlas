@@ -17,7 +17,7 @@ import { fetchManifest } from "./stream.ts"
 import { sunState } from "./sun.ts"
 import { World } from "./World.ts"
 
-const BASE = "/3d"
+const BASE = `${import.meta.env.BASE_URL}3d`
 const started = performance.now()
 
 const fail = (message: string) => {

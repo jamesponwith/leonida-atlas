@@ -3,7 +3,7 @@
  *
  * The app asks the API for a ranking, its leaders in full, the planner or the
  * flamingo hunt. Those answers depend on nothing but the data, so the build
- * renders them once (`scripts/emit-sql.ts`, through the same handlers that
+ * renders them once (`scripts/emit-db.ts`, through the same handlers that
  * serve the API) into small JSON files, which ship as hashed static assets.
  * A tile tap then renders from a file the page already prefetched; the API
  * remains the fallback.

@@ -187,7 +187,7 @@ describe("world 2D hand-off", () => {
     expect(parseAt("a,b,c,d,e")).toBeUndefined()
     expect(parseAt(null)).toBeUndefined()
     expect(parseAt("0,0,99,0,9")?.zoom).toBe(19.5)
-    expect(mapHref({ x: 0, z: 0, distance: 1000, heading: 0, pitch: 0.5 }, 900)).toStartWith("/?at=-3584,768,")
+    expect(mapHref({ x: 0, z: 0, distance: 1000, heading: 0, pitch: 0.5 }, 900)).toStartWith("../?at=-3584,768,")
   })
 })
 

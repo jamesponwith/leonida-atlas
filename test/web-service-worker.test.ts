@@ -31,15 +31,13 @@ test("only the home page's navigation is served from the shell", () => {
   expect(swRoute("/", false)).toBeNull()
 })
 
-test("hashed files are immutable, the app's reads are network-first", () => {
+test("hashed files are immutable, icons and the manifest are network-first", () => {
   expect(swRoute("/assets/boot-abc.js", false)).toBe("immutable")
   expect(swRoute("/world/lo.abc.bin", false)).toBe("immutable")
   expect(swRoute("/manifest.webmanifest", false)).toBe("static")
   expect(swRoute("/icons/icon-192.png", false)).toBe("static")
-  for (const path of ["/api/catalog", "/api/search", "/api/nearby", "/api/route", "/api/plan", "/api/entities", "/api/entities/vehicle:thrax", "/api/places/abc"]) {
-    expect(swRoute(path, false)).toBe("api")
-  }
-  expect(swRoute("/api/places/abc/extra", false)).toBeNull()
+  // The API answers in the page; a request that does reach the network is not the worker's.
+  expect(swRoute("/api/catalog", false)).toBeNull()
 })
 
 test("the generated worker is self-contained JavaScript", () => {

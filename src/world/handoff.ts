@@ -77,7 +77,7 @@ export const parseAt = (value: string | null): MapCamera2D | undefined => {
 }
 
 /** The 3D world's address for the 2D map's camera, at golden hour unless `hours` says otherwise. */
-export const worldHref = (map: MapCamera2D, height: number, hours = 18.7) => `/3d/${worldHash(worldViewOf(map, height), hours)}`
+export const worldHref = (map: MapCamera2D, height: number, hours = 18.7) => `3d/${worldHash(worldViewOf(map, height), hours)}`
 
 /** The 2D map's address for a 3D pose. */
-export const mapHref = (pose: WorldPose, height: number) => `/?at=${formatAt(mapViewOf(pose, height))}`
+export const mapHref = (pose: WorldPose, height: number) => `../?at=${formatAt(mapViewOf(pose, height))}`

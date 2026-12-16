@@ -1,6 +1,6 @@
 -- Leonida Atlas store schema (SQLite: a Durable Object in production, Bun
 -- locally). Each table keeps the full record as JSON plus the columns
--- queries filter and sort on. `bun run data:sql` prepends drops for every
+-- queries filter and sort on. `bun run data:db` prepends drops for every
 -- table and appends the rows, so an import always rebuilds the store.
 
 CREATE TABLE meta (

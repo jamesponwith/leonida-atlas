@@ -2,27 +2,9 @@
 
 The GTA VI map and dataset. Every known place in Leonida, plus vehicles, robberies, missions, chapters, properties and characters. Every fact is sourced; what no source records stays `unknown`.
 
-**https://gta.phall.io**
+**https://jamesponwith.github.io/leonida-atlas/**
 
-## API
-
-```sh
-curl 'https://gta.phall.io/api/v1/entities?type=vehicle&sort=speedRating&limit=5'
-curl 'https://gta.phall.io/api/v1/entities?type=robbery&sort=payoutMax&fields=payoutMax,securityLevel'
-curl -H 'Accept: text/markdown' https://gta.phall.io/vehicles/thrax
-```
-
-No key. Open CORS. [OpenAPI](https://gta.phall.io/openapi.json) · [Docs](https://gta.phall.io/api/docs) · [llms.txt](https://gta.phall.io/llms.txt) · [Downloads](https://gta.phall.io/downloads/)
-
-`/api/v1` only grows. Breaking changes get `/api/v2`.
-
-## MCP
-
-```sh
-claude mcp add --transport http leonida-atlas https://gta.phall.io/mcp
-```
-
-Registry: `io.github.phall1/leonida-atlas`. Tools are listed in the [server card](https://gta.phall.io/.well-known/mcp/server-card.json).
+A static fork of [phall1/leonida-atlas](https://github.com/phall1/leonida-atlas): no backend. The page runs the same API handlers in the browser over a SQLite copy of the data (sqlite-wasm), so it hosts free on GitHub Pages. The HTTP API and MCP server still run locally with `bun run serve`.
 
 ## Data
 
@@ -42,15 +24,17 @@ Each fact is `{key, value, status, source}`, with status `confirmed`, `community
 
 ```sh
 bun install
+bun run dev      # app on :5173 (queries the in-browser db; run `bun run build` once first for public/data)
 bun run serve    # API + MCP on :8791
-bun run dev      # app on :5173
 bun run check    # types, lint, tests
-bun run deploy
+bun run build    # static site in dist/ (BASE_PATH=/leonida-atlas/ for a subpath)
 ```
+
+Deploy: push to `main`; CI builds and publishes to GitHub Pages.
 
 Data: `bun run data:fetch`, then `bun run data:build`. Sources are registered in `scripts/sources.ts`. Hand-curated places go in `data/curated/*.json` and building footprints in `data/buildings/*.json` (`bun run buildings:import`), both validated by CI. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Stack: Effect 4, Bun, a custom WebGL2 map engine, Cloudflare Workers with a SQLite Durable Object, deployed by Alchemy. `src/domain` is the single contract for the API, MCP and web client.
+Stack: Effect 4, Bun, a custom WebGL2 map engine, sqlite-wasm in the page, static hosting on GitHub Pages. `src/domain` is the single contract for the API, MCP and web client.
 
 ## Theming
 
