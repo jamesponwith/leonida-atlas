@@ -27,49 +27,33 @@ jobs:
       - run: bun run check
 
   deploy:
-    name: Deploy to gta.phall.io
+    name: Deploy to GitHub Pages
     needs: check
-    # Deploys need the shared Cloudflare state store (ALCHEMY_STATE=cloudflare): a runner
-    # with empty local state would try to re-create the Durable Object binding. The repository
-    # variable ALCHEMY_STATE turns this job on once state is migrated (see AGENTS.md).
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ALCHEMY_STATE == 'cloudflare'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: production
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     concurrency:
-      group: deploy-prod
+      group: pages
       cancel-in-progress: false
-    env:
-      CI: "true"
-      ALCHEMY_STATE: cloudflare
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v5
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
-      - run: bun run data:sql && bun run assets
-      - name: Plan (must not create or replace prod resources)
-        run: |
-          bunx alchemy plan --stage prod --no-input | tee plan.txt
-          if grep -Eq '\] (create|replace)' plan.txt; then echo "::error::Plan creates or replaces resources; refusing to deploy"; exit 1; fi
-      - run: bunx alchemy deploy --stage prod --yes --no-input
-      - name: Warm the store and smoke-test
-        run: |
-          curl -fsS --retry 5 --retry-delay 5 --max-time 60 https://gta.phall.io/api/health
-          curl -fsS https://gta.phall.io/llms.txt | head -1
-          curl -fsS 'https://gta.phall.io/api/v1/entities?type=chapter&limit=1' > /dev/null
-
-  agent-readiness:
-    name: Verify live agent discovery and content negotiation
-    needs: [check, deploy]
-    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.check.result == 'success' && needs.deploy.result != 'failure' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@v5
-      - uses: oven-sh/setup-bun@v2
+      - id: pages
+        uses: actions/configure-pages@v5
+      # The site is static: the page queries a SQLite copy of the atlas in the browser (src/web/LocalApi.ts).
+      - run: bun run build
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+      - uses: actions/upload-pages-artifact@v4
         with:
-          bun-version: 1.4.5
-      - run: bun scripts/check-agent-readiness.ts
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4

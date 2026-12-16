@@ -75,9 +75,9 @@ const search = builtAsset("search", ".json") ?? fail("the search index (dist/ass
 copy(search, "data/search.json")
 for (const intent of INTENTS) {
   const bundle = builtAsset(`intent-${intent.id}`, ".json")
-  // The bundles come from `bun run data:sql`; without them the app asks the API.
+  // The bundles come from `bun run data:db`; without them the app asks the API.
   if (bundle) copy(bundle, `data/intent-${intent.id}.json`)
-  else console.warn(`ios:bundle: no intent bundle for ${intent.id} (run \`bun run data:sql\`); the app will ask the API`)
+  else console.warn(`ios:bundle: no intent bundle for ${intent.id} (run \`bun run data:db\`); the app will ask the API`)
 }
 writeFileSync(join(web, "data/build.json"), JSON.stringify({ builtAt: new Date().toISOString(), world: world.lo.file }))
 

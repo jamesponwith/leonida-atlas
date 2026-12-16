@@ -24,7 +24,7 @@ export const registerServiceWorker = () => {
   let current = container.controller === null
   let updated = false
   const start = () => {
-    container.register("/sw.js", { scope: "/", updateViaCache: "none" }).then((registration) => {
+    container.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL, updateViaCache: "none" }).then((registration) => {
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible") void registration.update().catch(() => {})
       })

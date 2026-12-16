@@ -4,12 +4,11 @@
  * lists. It makes the app installable and offline-capable without touching
  * what agents and crawlers read:
  *
- * - It answers only the home page's own navigations (`/`, any query). Every
- *   other page (entity pages, /api/docs, /3d/, /lab/…) goes to the network
- *   untouched, and so do `/mcp`, `/.well-known/`, `/llms*.txt`,
- *   `/openapi.json`, sitemaps and every non-GET.
- * - The app's own API reads go to the network first; the last answer is kept
- *   only as an offline fallback, so an online page never sees stale data.
+ * - Paths are matched relative to the worker's scope (the site may live
+ *   under a subpath). It answers only the home page's own navigations (`/`,
+ *   any query). Every other page (/3d/, /about, /lab/…) goes to the network
+ *   untouched, and so does every non-GET. The API answers in the page
+ *   (src/web/LocalApi.ts), so it never reaches the worker.
  * - Hashed files (`/assets/`, `/world/`) are immutable: cache first.
  * - The shell (the page and the files it needs) is precached per deploy. A
  *   new deploy changes this file, the browser installs the new worker, and
@@ -27,18 +26,16 @@ export type SwConfig = {
   readonly warm: ReadonlyArray<string>
 }
 
-export type SwRoute = "page" | "immutable" | "static" | "api" | null
+export type SwRoute = "page" | "immutable" | "static" | null
 
 /**
- * How the worker treats a same-origin GET. Serialized into the worker, so it
+ * How the worker treats a same-origin GET (`pathname` relative to the scope). Serialized into the worker, so it
  * must not reference anything outside itself.
  */
 export const swRoute = (pathname: string, navigate: boolean): SwRoute => {
   if (navigate) return pathname === "/" ? "page" : null
   if (pathname.startsWith("/assets/") || pathname.startsWith("/world/")) return "immutable"
   if (pathname.startsWith("/icons/") || pathname === "/manifest.webmanifest") return "static"
-  // The map app's own reads. Discovery, MCP, docs and pages are never handled.
-  if (/^\/api\/(catalog|search|suggest|nearby|route|plan|entities|places\/[^/]+)$/.test(pathname) || /^\/api\/entities\/[^/]+$/.test(pathname)) return "api"
   return null
 }
 
@@ -46,6 +43,7 @@ type Ev = { readonly waitUntil: (p: Promise<unknown>) => void }
 type FetchEv = Ev & { readonly request: Request; readonly respondWith: (r: Promise<Response>) => void }
 type SwScope = {
   readonly location: { readonly origin: string }
+  readonly registration: { readonly scope: string }
   readonly clients: { readonly claim: () => Promise<void> }
   readonly navigator: { readonly connection?: { readonly saveData?: boolean } }
   readonly skipWaiting: () => Promise<void>
@@ -56,19 +54,16 @@ type SwScope = {
 export const swMain = (config: SwConfig, route: typeof swRoute) => {
   const sw = self as unknown as SwScope
   const SHELL = `atlas-shell-${config.version}`
-  const API = `atlas-api-${config.version}`
   const WORLD = "atlas-world"
   const META = "atlas-meta"
-  const API_ENTRIES = 300
+  const SCOPE = new URL(sw.registration.scope).pathname
 
   sw.addEventListener("install", (event: Ev) => {
     void sw.skipWaiting()
     // Hashed files may come from the HTTP cache (the page just loaded them); the page itself is fetched fresh.
-    event.waitUntil(Promise.all([
-      caches.open(SHELL).then((cache) => cache.addAll(config.shell.map((url) => new Request(url, { cache: url.startsWith("/assets/") ? "default" : "no-cache" })))),
-      // The catalog (layers, categories) lets the map draw offline; optional, so a failure doesn't block the install.
-      caches.open(API).then((cache) => cache.add("/api/catalog")).catch(() => {})
-    ]))
+    event.waitUntil(
+      caches.open(SHELL).then((cache) => cache.addAll(config.shell.map((url) => new Request(url, { cache: url.includes("/assets/") ? "default" : "no-cache" }))))
+    )
   })
 
   const warm = async () => {
@@ -92,7 +87,7 @@ export const swMain = (config: SwConfig, route: typeof swRoute) => {
       const before = seen ? ((await seen.json()) as Array<string>) : []
       const versions = [config.version, ...before.filter((v) => v !== config.version)].slice(0, 2)
       await meta.put("/versions", new Response(JSON.stringify(versions)))
-      const keep = new Set([META, WORLD, API, ...versions.map((v) => `atlas-shell-${v}`)])
+      const keep = new Set([META, WORLD, ...versions.map((v) => `atlas-shell-${v}`)])
       for (const name of await caches.keys()) if (name.startsWith("atlas-") && !keep.has(name)) await caches.delete(name)
       const world = await caches.open(WORLD)
       for (const request of await world.keys()) if (!config.world.includes(new URL(request.url).pathname)) await world.delete(request)
@@ -109,7 +104,7 @@ export const swMain = (config: SwConfig, route: typeof swRoute) => {
   const page = async (request: Request) => {
     const shell = await caches.open(SHELL)
     // The page is stored once per deploy; the navigation's Accept header must not make it miss.
-    const cached = await shell.match("/", { ignoreVary: true })
+    const cached = await shell.match(SCOPE, { ignoreVary: true })
     return cached ?? fetch(request)
   }
 
@@ -124,16 +119,12 @@ export const swMain = (config: SwConfig, route: typeof swRoute) => {
     return response
   }
 
-  const networkFirst = async (request: Request, cacheName: string, trim: boolean) => {
+  const networkFirst = async (request: Request, cacheName: string) => {
     try {
       const response = await fetch(request)
       if (response.ok && response.type === "basic") {
         const cache = await caches.open(cacheName)
         await cache.put(request, response.clone())
-        if (trim) {
-          const keys = await cache.keys()
-          for (const old of keys.slice(0, Math.max(0, keys.length - API_ENTRIES))) await cache.delete(old)
-        }
       }
       return response
     } catch (error) {
@@ -147,12 +138,12 @@ export const swMain = (config: SwConfig, route: typeof swRoute) => {
     const request = event.request
     if (request.method !== "GET" || request.headers.has("range")) return
     const url = new URL(request.url)
-    if (url.origin !== sw.location.origin) return
-    const kind = route(url.pathname, request.mode === "navigate")
+    if (url.origin !== sw.location.origin || !url.pathname.startsWith(SCOPE)) return
+    const pathname = url.pathname.slice(SCOPE.length - 1)
+    const kind = route(pathname, request.mode === "navigate")
     if (kind === "page") event.respondWith(page(request))
-    else if (kind === "immutable") event.respondWith(immutable(request, url.pathname))
-    else if (kind === "static") event.respondWith(networkFirst(request, SHELL, false))
-    else if (kind === "api") event.respondWith(networkFirst(request, API, true))
+    else if (kind === "immutable") event.respondWith(immutable(request, pathname))
+    else if (kind === "static") event.respondWith(networkFirst(request, SHELL))
   })
 }
 

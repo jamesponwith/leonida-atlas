@@ -24,7 +24,7 @@ export const FIT_PADDING = {
 } as const
 
 /** The 3D world (/3d/), opened at a view over Vice City at golden hour. */
-export const FLY_HREF = "/3d/#3900,600,1300,1.05,1.32,18.70"
+export const FLY_HREF = "3d/#3900,600,1300,1.05,1.32,18.70"
 
 /** The flamingo hunt; its total comes from the catalog once the app is up. */
 export const FLAMINGOS = { category: "cocaine-flamingos", total: 125 } as const

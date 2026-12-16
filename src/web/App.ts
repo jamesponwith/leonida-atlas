@@ -730,7 +730,8 @@ export const App = Html.component({
       .filter((m, i) => markers.findIndex((n) => n.id === m.id) === i)
       .map((m) => ({ id: m.id, name: m.name, x: m.x, y: m.y, label: m.label ?? true }))
 
-    const origin = globalThis.location?.origin ?? ""
+    // The app's own URL (it may live under a subpath), for share links.
+    const home = `${globalThis.location?.origin ?? ""}${import.meta.env.BASE_URL}`
 
     const ShareButton = (label: string, title: string, url: string) =>
       h.button
@@ -793,7 +794,7 @@ export const App = Html.component({
               .attr("aria-pressed", found ? "true" : "false")
               .on("click", AppMessage.ToggledFound({ id: p.id, category: p.category }))
               .children(found ? "Found" : "Mark found"),
-          ShareButton(`Share ${p.name}`, p.name, `${origin}/?place=${encodeURIComponent(p.id)}`)
+          ShareButton(`Share ${p.name}`, p.name, `${home}?place=${encodeURIComponent(p.id)}`)
         )
       }
       const e = entity!.entity
@@ -807,7 +808,7 @@ export const App = Html.component({
           ),
         set !== null && categoryById.has(set) &&
           h.button.class("btn").attr("type", "button").on("click", AppMessage.StartedHunt({ category: set })).children("Hunt"),
-        ShareButton(`Share ${e.name}`, e.name, e.url)
+        ShareButton(`Share ${e.name}`, e.name, `${home}?q=${encodeURIComponent(e.name)}`)
       )
     }
 
@@ -1062,8 +1063,7 @@ export const App = Html.component({
         detail.nearby.length > 0 &&
           h.section.children(GroupTitle("Nearby"), h.ul.class("px-1").children(detail.nearby.slice(0, 8).map((hit) => HitRow(hit)))),
         h.p.class("px-4 text-[11px] text-slate-400").children(
-          `${p.position.x.toFixed(0)}, ${p.position.y.toFixed(0)}${p.position.z !== undefined ? `, ${p.position.z.toFixed(0)}` : ""} · ${detail.sources.map((s) => s.name).join(", ")} · `,
-          h.a.class("underline decoration-slate-600 hover:text-slate-300").attr("href", detail.hit.url).children("Page")
+          `${p.position.x.toFixed(0)}, ${p.position.y.toFixed(0)}${p.position.z !== undefined ? `, ${p.position.z.toFixed(0)}` : ""} · ${detail.sources.map((s) => s.name).join(", ")}`
         )
       )
     }
@@ -1120,8 +1120,7 @@ export const App = Html.component({
             )
           ),
         h.p.class("px-4 text-[11px] text-slate-400").children(
-          `${detail.citations.map((c) => c.name).join(", ")}${detail.citations.length ? " · " : ""}`,
-          h.a.class("underline decoration-slate-600 hover:text-slate-300").attr("href", e.url).children("Page")
+          detail.citations.map((c) => c.name).join(", ")
         )
       )
     }
@@ -1275,7 +1274,7 @@ export const App = Html.component({
           h.h2.class("title text-white").children(INTENT_TITLE[intent]),
           aside && h.p.class("mt-0.5 text-[13px] text-slate-400").children(aside)
         ),
-        ShareButton(`Share ${INTENT_TITLE[intent]}`, INTENT_TITLE[intent], `${origin}/?intent=${intent}${intent === "plan" ? `&chapter=${model.chapter}` : ""}`)
+        ShareButton(`Share ${INTENT_TITLE[intent]}`, INTENT_TITLE[intent], `${home}?intent=${intent}${intent === "plan" ? `&chapter=${model.chapter}` : ""}`)
       )
 
     /** The coverage line under a ranking: how many records know what it is ranked by. */
@@ -1464,9 +1463,7 @@ export const App = Html.component({
               h.div.class("mb-3 hidden items-center justify-between px-1 sm:flex").children(
                 h.button.class("wordmark").attr("aria-label", "Leonida Atlas, clear the map").on("click", AppMessage.PressedHome()).children(h.span.class("mark"), "Leonida Atlas"),
                 h.nav.class("flex gap-3 text-xs text-slate-400").children(
-                  h.a.class("hover:text-white").attr("href", "/api/docs").children("API"),
-                  h.a.class("hover:text-white").attr("href", "/llms.txt").children("MCP"),
-                  h.a.class("hover:text-white").attr("href", "/about").children("About")
+                  h.a.class("hover:text-white").attr("href", "about/").children("About")
                 )
               ),
               h.form.class("flex gap-2").on("submit", AppMessage.SubmittedQuery()).children(
@@ -1507,9 +1504,7 @@ export const App = Html.component({
                 h.kbd.class("rounded border border-white/10 px-1").children("esc"), " back"
               ),
               h.p.class("sm:hidden flex gap-4 pb-2 text-[13px]").children(
-                h.a.attr("href", "/about").children("About"),
-                h.a.attr("href", "/api/docs").children("API"),
-                h.a.attr("href", "/llms.txt").children("For AI agents")
+                h.a.attr("href", "about/").children("About"),
               ),
               h.p.children("Data: GTAVIMap · gtadb.org (CC BY 4.0) · DurtyFree · gta6help. Fan project, not affiliated with Rockstar Games.")
             )

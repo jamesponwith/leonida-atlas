@@ -16,6 +16,7 @@ import { LABEL_GROUPS, layerColor } from "./labels.ts"
 import { info } from "./renderer.ts"
 import { heightStatus, heightText } from "./buildingText.ts"
 import { toGame, toScene } from "./scene.ts"
+import { localFetch } from "../web/LocalApi.ts"
 import { stage } from "./stage.ts"
 import { goldenHour, sunState } from "./sun.ts"
 
@@ -135,7 +136,7 @@ const fromIntent = (intent: Intent): Message => {
   }
 }
 
-const api = (path: string) => fetch(path, { headers: { accept: "application/json" } }).then((r) => {
+const api = (path: string) => localFetch(path, { headers: { accept: "application/json" } }).then((r) => {
   if (!r.ok) throw new Error(`HTTP ${r.status}`)
   return r.json() as Promise<unknown>
 })
@@ -355,7 +356,7 @@ type H = Html.H<Message>
 /** Top left: the wordmark, the search with its hits, and the places to fly to. */
 const searchPanel = (h: H, model: Model) =>
   h.header.class("panel top").children(
-    h.a.class("wordmark").attr("href", "/").children(h.span.class("mark").children(""), h.span.children("Leonida Atlas"), h.em.children("World")),
+    h.a.class("wordmark").attr("href", "../").children(h.span.class("mark").children(""), h.span.children("Leonida Atlas"), h.em.children("World")),
     h.div.class("search").children(
       h.input
         .attr("id", "world-search")
@@ -540,7 +541,7 @@ const cardPanel = (h: H, card: Card) =>
     h.p.class("meta").children(cardMeta(card)),
     h.a
       .class("btn primary")
-      .attr("href", card.id ? `/?place=${encodeURIComponent(card.id)}` : `/?at=${Math.round(card.x)},${Math.round(card.y)},16.00,0.000,0.000`)
+      .attr("href", card.id ? `../?place=${encodeURIComponent(card.id)}` : `../?at=${Math.round(card.x)},${Math.round(card.y)},16.00,0.000,0.000`)
       .children("Open on the map")
   )
 

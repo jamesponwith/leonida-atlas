@@ -78,7 +78,7 @@ const showToast = (message: string): void => {
 }
 
 const shareUrl = (): string => {
-  const target = new URL("/lab/drift/", globalThis.location.origin)
+  const target = new URL(`${import.meta.env.BASE_URL}lab/drift/`, globalThis.location.origin)
   target.searchParams.set("seed", seed)
   return target.href
 }

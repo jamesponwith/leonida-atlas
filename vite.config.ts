@@ -15,6 +15,9 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url))
 
 const atlasJson = () => JSON.parse(read("./data/atlas.json").toString("utf8")) as Parameters<typeof buildIndexData>[0]
 
+/** Where the site is served: `/`, or a subpath such as `/leonida-atlas/` on GitHub Pages (`BASE_PATH`). */
+const base = process.env.BASE_PATH ?? "/"
+
 const isClient = (env: { readonly name: string } | undefined) => env?.name === "client"
 
 /**
@@ -38,7 +41,7 @@ const firstPaint = (): Plugin => ({
   name: "leonida-first-paint",
   buildStart() {
     if (!isClient(this.environment)) return
-    // The suggestions' answers, rendered by `bun run data:sql`; without them the app asks the API.
+    // The suggestions' answers, rendered by `bun run data:db`; without them the app asks the API.
     for (const intent of INTENTS) {
       const path = new URL(`./public${INTENT_BUNDLE_DIR}/${intent.id}.json`, import.meta.url)
       if (existsSync(path)) this.emitFile({ type: "asset", name: `intent-${intent.id}.json`, source: readFileSync(path) })
@@ -77,9 +80,8 @@ const firstPaint = (): Plugin => ({
             theme.boot +
             theme.data +
             `<noscript><style>#shell{display:none}#about{visibility:visible!important}</style></noscript>` +
-            `<link rel="preload" href="/api/catalog" as="fetch" crossorigin="anonymous" />` +
-            `<link rel="preload" href="/world/${world.lo.file}" as="fetch" crossorigin="anonymous" fetchpriority="low" />` +
-            splashLinks() +
+            `<link rel="preload" href="${base}world/${world.lo.file}" as="fetch" crossorigin="anonymous" fetchpriority="low" />` +
+            splashLinks(base) +
             `</head>`
         )
         .replace(/<body([^>]*)>/, `<body$1>${shellHtml(svg)}${assetsScript({ intents, ...(searchIndex ? { searchIndex } : {}) })}`)
@@ -88,12 +90,12 @@ const firstPaint = (): Plugin => ({
         out = out.replace("</head>", `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(markSvg(64, { radius: 14, inset: 0.16, glow: false }))}" /></head>`)
       }
       // The app is imported after the first paint; fetch it now.
-      const links = mainGraph(bundle, false).map((f) => `<link rel="modulepreload" crossorigin href="/${f}">`)
+      const links = mainGraph(bundle, false).map((f) => `<link rel="modulepreload" crossorigin href="${base}${f}">`)
       out = out.replace("</head>", `${links.join("")}</head>`)
       // Inline the app stylesheet: one fewer render-blocking request.
       for (const chunk of Object.values(bundle)) {
         if (chunk.type !== "asset" || !chunk.fileName.endsWith(".css")) continue
-        const tag = new RegExp(`<link rel="stylesheet"[^>]*href="/${chunk.fileName}"[^>]*>`)
+        const tag = new RegExp(`<link rel="stylesheet"[^>]*href="${base}${chunk.fileName}"[^>]*>`)
         out = out.replace(tag, () => `<style>${String(chunk.source)}</style>`)
       }
       return out
@@ -105,17 +107,17 @@ const firstPaint = (): Plugin => ({
       if (!isClient(this.environment)) return
       const page = bundle["index.html"]
       if (!page || page.type !== "asset") return
-      const scripts = mainGraph(bundle, true).map((f) => `/${f}`)
+      const scripts = mainGraph(bundle, true).map((f) => `${base}${f}`)
       const assets = [...INTENTS.map((t) => `intent-${t.id}.json`), "search.json"].flatMap((name) => builtAsset(bundle, name) ?? [])
       const shell = [
-        "/",
+        base,
         ...scripts,
         ...assets,
-        "/manifest.webmanifest",
-        "/icons/icon-192.png",
-        "/icons/apple-touch-icon.png"
+        `${base}manifest.webmanifest`,
+        `${base}icons/icon-192.png`,
+        `${base}icons/apple-touch-icon.png`
       ]
-      const packs = [world.lo.file, world.ids.file, world.hi.file].map((f) => `/world/${f}`)
+      const packs = [world.lo.file, world.ids.file, world.hi.file].map((f) => `${base}world/${f}`)
       const version = createHash("sha256").update(JSON.stringify(shell)).update(String(page.source)).digest("hex").slice(0, 12)
       this.emitFile({ type: "asset", fileName: "sw.js", source: serviceWorkerSource({ version, shell, world: packs, warm: packs }) })
       // Early Hints: the Worker sends these as Link headers on the home page, and Cloudflare replays them as a 103.
@@ -130,7 +132,7 @@ const builtAsset = (bundle: Rolldown.OutputBundle, name: string) => {
   const dot = name.lastIndexOf(".")
   const [stem, ext] = [name.slice(0, dot), name.slice(dot)]
   const asset = Object.values(bundle).find((c) => c.type === "asset" && c.fileName.startsWith(`assets/${stem}-`) && c.fileName.endsWith(ext))
-  return asset ? `/${asset.fileName}` : undefined
+  return asset ? `${base}${asset.fileName}` : undefined
 }
 
 /**
@@ -154,6 +156,7 @@ const mainGraph = (bundle: Rolldown.OutputBundle, dynamic: boolean): Array<strin
 }
 
 export default defineConfig({
+  base,
   plugins: [tailwindcss(), firstPaint()],
   // Page entries belong to the browser build only: Alchemy's Cloudflare build also
   // bundles the Worker, and a top-level input would become a Worker entry too.
@@ -168,5 +171,4 @@ export default defineConfig({
   },
   // Local preview caches like production (public/_headers), so preloads are reused.
   preview: { headers: { "cache-control": "public, max-age=3600" } },
-  server: { proxy: { "/api": "http://localhost:8791", "/mcp": "http://localhost:8791", "/llms.txt": "http://localhost:8791" } }
 })

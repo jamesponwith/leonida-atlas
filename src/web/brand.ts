@@ -48,7 +48,7 @@ export const SPLASHES: ReadonlyArray<{ readonly w: number; readonly h: number; r
 export const splashName = (s: { readonly w: number; readonly h: number; readonly dpr: number }) => `/icons/splash-${s.w * s.dpr}x${s.h * s.dpr}.png`
 
 /** The `<link>` tags for the launch screens. */
-export const splashLinks = () =>
+export const splashLinks = (base = "/") =>
   SPLASHES.map((s) =>
-    `<link rel="apple-touch-startup-image" media="(device-width: ${s.w}px) and (device-height: ${s.h}px) and (-webkit-device-pixel-ratio: ${s.dpr}) and (orientation: portrait)" href="${splashName(s)}" />`
+    `<link rel="apple-touch-startup-image" media="(device-width: ${s.w}px) and (device-height: ${s.h}px) and (-webkit-device-pixel-ratio: ${s.dpr}) and (orientation: portrait)" href="${base}${splashName(s).slice(1)}" />`
   ).join("")

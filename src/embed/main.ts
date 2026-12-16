@@ -42,9 +42,9 @@ const origin = world.origin
 let peeked = false
 
 const engine: MapEngine = new MapEngine(node, {
-  lo: `/world/${world.lo.file}`,
-  hi: `/world/${world.hi.file}`,
-  ids: `/world/${world.ids.file}`,
+  lo: `${import.meta.env.BASE_URL}world/${world.lo.file}`,
+  hi: `${import.meta.env.BASE_URL}world/${world.hi.file}`,
+  ids: `${import.meta.env.BASE_URL}world/${world.ids.file}`,
   // The theme the page booted in (`?theme=`, set by the app); `setTheme` switches it.
   style: mapStyle(themeById(currentThemeId())),
   bounds: MAP_BOUNDS,
