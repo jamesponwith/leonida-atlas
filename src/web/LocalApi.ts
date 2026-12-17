@@ -52,12 +52,14 @@ const atlas = Atlas.layer.pipe(
   Layer.provide(RoadGraph.fromLoader(async () => (await (await fetch(`${import.meta.env.BASE_URL}data/roads.json`)).json()) as RoadGraphData))
 )
 
-const { handler } = HttpRouter.toWebHandler(ApiRoutes.pipe(Layer.provide(atlas), Layer.provide(HttpServer.layerServices)))
+// toWebHandler builds its layer (and so downloads the database) as soon as it is called: defer it to the first API call.
+let handler: ((request: Request) => Promise<Response>) | undefined
 
 export const localFetch = ((input: RequestInfo | URL, init?: RequestInit) => {
   const request = new Request(input, init)
   const url = new URL(request.url)
   if (url.origin !== location.origin || !url.pathname.startsWith("/api/")) return fetch(request)
   url.pathname = url.pathname.replace(/^\/api\/v1\//, "/api/")
+  handler ??= HttpRouter.toWebHandler(ApiRoutes.pipe(Layer.provide(atlas), Layer.provide(HttpServer.layerServices))).handler
   return handler(new Request(url, request))
 }) as typeof fetch
