@@ -5,19 +5,17 @@ import { unlinkSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { HttpRouter, HttpServer } from "effect/http"
-import { atlasToSql } from "../scripts/build/sql.ts"
+import { atlasToSql, readAtlas } from "../scripts/build/sql.ts"
 import { loadSql } from "../scripts/build/sqlite.ts"
 import { Atlas, RoadGraph } from "../src/atlas/Atlas.ts"
-import type { AtlasData } from "../src/domain/Atlas.ts"
 import { Routes } from "../src/server/Http.ts"
 
 export const root = new URL("../", import.meta.url).pathname
 const dbFile = join(tmpdir(), `atlas-test-${crypto.randomUUID()}.sqlite`)
 
 const build = async () => {
-  const atlasPath = `${root}data/atlas.json`
   const schemaPath = `${root}src/atlas/schema.sql`
-  const atlas = (await Bun.file(atlasPath).json()) as AtlasData
+  const atlas = await readAtlas(root)
   const sql = atlasToSql(atlas, await Bun.file(schemaPath).text(), "test")
   const db = new Database(dbFile)
   process.once("exit", () => unlinkSync(dbFile))

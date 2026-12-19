@@ -36,6 +36,7 @@ test("hashed files are immutable, icons and the manifest are network-first", () 
   expect(swRoute("/world/lo.abc.bin", false)).toBe("immutable")
   expect(swRoute("/manifest.webmanifest", false)).toBe("static")
   expect(swRoute("/icons/icon-192.png", false)).toBe("static")
+  expect(swRoute("/data/atlas.db.gz", false)).toBe("static")
   // The API answers in the page; a request that does reach the network is not the worker's.
   expect(swRoute("/api/catalog", false)).toBeNull()
 })

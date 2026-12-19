@@ -9,15 +9,14 @@ import { Layer } from "effect"
 import { HttpMiddleware, HttpRouter, HttpServer } from "effect/http"
 import { mkdir, mkdtemp, rm } from "node:fs/promises"
 import { gzipSync } from "node:zlib"
-import type { AtlasData } from "../src/domain/Atlas.ts"
 import { LocalAtlas } from "../src/local.ts"
 import { ApiRoutes } from "../src/server/ApiRoutes.ts"
 import { INTENT_BUNDLE_DIR, renderIntentBundles } from "../src/web/IntentData.ts"
-import { atlasToSql } from "./build/sql.ts"
+import { atlasToSql, readAtlas } from "./build/sql.ts"
 import { loadSql } from "./build/sqlite.ts"
 
 const root = new URL("../", import.meta.url).pathname
-const atlas = (await Bun.file(`${root}data/atlas.json`).json()) as AtlasData
+const atlas = await readAtlas(root)
 const schema = await Bun.file(`${root}src/atlas/schema.sql`).text()
 const version = new Bun.CryptoHasher("sha256").update(atlasToSql(atlas, schema, "")).digest("hex").slice(0, 16)
 
