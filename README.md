@@ -30,7 +30,7 @@ bun run check    # types, lint, tests
 bun run build    # static site in dist/ (BASE_PATH=/leonida-atlas/ for a subpath)
 ```
 
-Deploy: push to `main`; CI builds and publishes to GitHub Pages.
+Deploy: push to `main`; CI builds and publishes to GitHub Pages. Every Monday `.github/workflows/sync-upstream.yml` merges upstream into `main` (and so redeploys); a conflict or failing check opens an `upstream-sync` PR instead.
 
 Data: `bun run data:fetch`, then `bun run data:build`. Sources are registered in `scripts/sources.ts`. Hand-curated places go in `data/curated/*.json` and building footprints in `data/buildings/*.json` (`bun run buildings:import`), both validated by CI. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
