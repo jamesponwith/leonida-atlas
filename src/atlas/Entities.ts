@@ -368,9 +368,9 @@ export const makeEntityOps = Effect.fn("makeEntityOps")(function*(lookup: Effect
       ]
     })
 
-  /** Accepts `vehicle:thrax`, or a canonical URL such as https://gta.phall.io/vehicles/thrax. */
+  /** Accepts `vehicle:thrax`, or a canonical URL such as `${SITE}/vehicles/thrax`. */
   const normaliseId = (raw: string) => {
-    const path = raw.replace(/^https?:\/\/[^/]+\//, "").replace(/^\//, "")
+    const path = raw.replace(SITE, "").replace(/^https?:\/\/[^/]+\//, "").replace(/^\//, "")
     const [segment, ...rest] = path.split("/")
     const spec = segment ? typeByPath(segment) : undefined
     return spec && rest.length > 0 ? `${spec.type}:${decodeURIComponent(rest.join("/"))}` : raw

@@ -3,11 +3,10 @@ import { beforeAll, describe, expect, test } from "bun:test"
 import { Effect, Layer } from "effect"
 import { HttpRouter, HttpServer } from "effect/http"
 import { Database } from "bun:sqlite"
-import { atlasToSql } from "../scripts/build/sql.ts"
+import { atlasToSql, readAtlas } from "../scripts/build/sql.ts"
 import { loadSql } from "../scripts/build/sqlite.ts"
 import { Atlas, RoadGraph } from "../src/atlas/Atlas.ts"
 import { matchesWhere, parseWhere } from "../src/atlas/Entities.ts"
-import type { AtlasData } from "../src/domain/Atlas.ts"
 import type { PlannerResult } from "../src/domain/Planner.ts"
 import { Routes } from "../src/server/Http.ts"
 
@@ -15,7 +14,7 @@ const root = new URL("../", import.meta.url).pathname
 const file = `${root}.cache/test-atlas.db`
 
 beforeAll(async () => {
-  const atlas = (await Bun.file(`${root}data/atlas.json`).json()) as AtlasData
+  const atlas = await readAtlas(root)
   const sql = atlasToSql(atlas, await Bun.file(`${root}src/atlas/schema.sql`).text(), "test")
   await Bun.write(file, "")
   const db = new Database(file)
@@ -147,7 +146,7 @@ describe("HTTP and MCP", () => {
       const result = await post(params)
       expect(result.status).toBe(200)
       const body = await result.json()
-      expect(body).toMatchObject({ status: "estimated", stops: [{ url: "https://gta.phall.io/places/gtavimap:mural_1010_02" }] })
+      expect(body).toMatchObject({ status: "estimated", stops: [{ url: "https://jamesponwith.github.io/leonida-atlas/places/gtavimap:mural_1010_02" }] })
       const get = await handler(new Request(`${url}?${new URLSearchParams({ request: JSON.stringify(params) })}`))
       expect(await get.json()).toEqual(body)
       expect((await post({ ...params, stopIds: ["missing"] })).status).toBe(404)
@@ -189,7 +188,7 @@ describe("HTTP and MCP", () => {
     expect(planned.result.content?.[0]?.text).toContain("vehicle:thrax")
     const tour = await call(5, "tools/call", { name: "plan_tour", arguments: { from: viceBeach, stopIds: ["gtavimap:mural_1010_01"] } }, "plan_tour")
     expect(tour.result.isError ?? false).toBe(false)
-    expect(tour.result.content?.[0]?.text).toContain("https://gta.phall.io/places/gtavimap:mural_1010_01")
+    expect(tour.result.content?.[0]?.text).toContain("https://jamesponwith.github.io/leonida-atlas/places/gtavimap:mural_1010_01")
     const result = await call(2, "tools/call", { name: "find_vehicles", arguments: { q: "infernus", limit: 1 } }, "find_vehicles")
     expect(result.result.isError ?? false).toBe(false)
     expect(result.result.content?.[0]?.text).toContain("Infernus")
@@ -260,7 +259,7 @@ describe("Knowledge layer", () => {
   })
 
   test("an entity resolves its relations and cites its sources", async () => {
-    const detail = await run(Atlas.use((a) => a.entity("https://gta.phall.io/chapters/3")))
+    const detail = await run(Atlas.use((a) => a.entity("https://jamesponwith.github.io/leonida-atlas/chapters/3")))
     expect(detail.entity.id).toBe("chapter:3")
     expect(detail.related.some((r) => r.type === "mission")).toBe(true)
     expect(detail.citations.some((c) => c.id === "atlasgta")).toBe(true)
@@ -283,7 +282,7 @@ describe("Pages and discovery", () => {
     const html = await get("/vehicles/thrax")
     expect(html.status).toBe(200)
     expect(html.type).toContain("text/html")
-    expect(html.body).toContain("<link rel=\"canonical\" href=\"https://gta.phall.io/vehicles/thrax\">")
+    expect(html.body).toContain("<link rel=\"canonical\" href=\"https://jamesponwith.github.io/leonida-atlas/vehicles/thrax\">")
     const md = await get("/vehicles/thrax", "text/markdown")
     expect(md.type).toContain("text/markdown")
     expect(md.body).toContain("## Unknown")
@@ -304,7 +303,7 @@ describe("Pages and discovery", () => {
     }
     expect((await get("/.well-known/api-catalog")).type).toContain("application/linkset+json")
     expect(JSON.parse((await get("/.well-known/mcp/server-card.json")).body).tools.length).toBeGreaterThan(10)
-    expect((await get("/sitemaps/entities.xml")).body).toContain("https://gta.phall.io/robberies/")
+    expect((await get("/sitemaps/entities.xml")).body).toContain("https://jamesponwith.github.io/leonida-atlas/robberies/")
   })
 
   test("the skill digest matches the served file", async () => {
@@ -334,7 +333,7 @@ describe("Pages and discovery", () => {
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "message/send", params: { message: { role: "user", messageId: "m1", parts: [{ kind: "text", text: "Zorrusso" }] } } })
     }))
     const body = (await response.json()) as { result: { parts: Array<{ text?: string }> } }
-    expect(body.result.parts[0]?.text).toContain("https://gta.phall.io/vehicles/zorrusso")
+    expect(body.result.parts[0]?.text).toContain("https://jamesponwith.github.io/leonida-atlas/vehicles/zorrusso")
     await dispose()
   })
 })

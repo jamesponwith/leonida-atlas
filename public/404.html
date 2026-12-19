@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Not found · Leonida Atlas</title>
+<script>
+  // Record URLs (SITE/places/<id>, SITE/vehicles/<key>, ...) have no static page: open them in the map instead.
+  const m = location.pathname.match(/^(.*\/)([a-z]+)\/([^/]+)\/?$/)
+  if (m) {
+    const key = decodeURIComponent(m[3])
+    location.replace(m[1] + (m[2] === "places" ? "?place=" + encodeURIComponent(key) : "?q=" + encodeURIComponent(key.replace(/[-_]+/g, " "))))
+  }
+</script>
+</head>
+<body style="font: 16px system-ui, sans-serif; background: #0b1311; color: #d6e0e6; padding: 2rem">
+<p>Page not found. <a href="/leonida-atlas/" style="color: #7dd3fc">Open the map</a>.</p>
+</body>
+</html>

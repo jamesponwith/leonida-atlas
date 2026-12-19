@@ -35,7 +35,8 @@ export type SwRoute = "page" | "immutable" | "static" | null
 export const swRoute = (pathname: string, navigate: boolean): SwRoute => {
   if (navigate) return pathname === "/" ? "page" : null
   if (pathname.startsWith("/assets/") || pathname.startsWith("/world/")) return "immutable"
-  if (pathname.startsWith("/icons/") || pathname === "/manifest.webmanifest") return "static"
+  // /data/ holds the database the in-page API reads: cached so search works offline.
+  if (pathname.startsWith("/icons/") || pathname.startsWith("/data/") || pathname === "/manifest.webmanifest") return "static"
   return null
 }
 

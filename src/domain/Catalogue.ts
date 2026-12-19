@@ -1,7 +1,7 @@
 import type { EntityType } from "./Knowledge.ts"
 
-/** The canonical origin. Entity and place URLs are absolute so a copied record still cites its page. */
-export const SITE = "https://gta.phall.io"
+/** The canonical origin (also hardcoded as the home link in public/404.html). Entity and place URLs are absolute so a copied record still cites its page. */
+export const SITE = "https://jamesponwith.github.io/leonida-atlas"
 
 export interface AttributeSpec {
   readonly key: string

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
+import { SITE } from "../src/domain/Catalogue.ts"
 import type * as Discovery from "../src/server/Discovery.ts"
 
-const site = "https://gta.phall.io"
 const entity = "/vehicles/thrax"
 const skill = "/.well-known/agent-skills/leonida-atlas/SKILL.md"
 const card = "/.well-known/mcp/server-card.json"
@@ -22,42 +22,42 @@ const negotiated = (content: Check): Check => (body, headers) => {
 }
 
 const probes: readonly Probe[] = [
-  ["/robots.txt", "text/plain", includes("User-agent: *", `Sitemap: ${site}/sitemap.xml`)],
-  ["/llms.txt", "text/plain", includes("# Leonida Atlas", `${site}/mcp`, `${site}/openapi.json`, "unknown")],
-  ["/llms-full.txt", "text/plain", includes("# Full reference", `${site}${entity}`)],
-  ["/sitemap.xml", "application/xml", includes("<sitemapindex", `<loc>${site}/sitemaps/entities.xml</loc>`)],
-  ["/sitemaps/entities.xml", "application/xml", includes("<urlset", `<loc>${site}${entity}</loc>`)],
+  ["/robots.txt", "text/plain", includes("User-agent: *", `Sitemap: ${SITE}/sitemap.xml`)],
+  ["/llms.txt", "text/plain", includes("# Leonida Atlas", `${SITE}/mcp`, `${SITE}/openapi.json`, "unknown")],
+  ["/llms-full.txt", "text/plain", includes("# Full reference", `${SITE}${entity}`)],
+  ["/sitemap.xml", "application/xml", includes("<sitemapindex", `<loc>${SITE}/sitemaps/entities.xml</loc>`)],
+  ["/sitemaps/entities.xml", "application/xml", includes("<urlset", `<loc>${SITE}${entity}</loc>`)],
   ["/openapi.json", "application/json", json<{ openapi: string; paths: Record<string, { get?: object }> }>((doc) => {
     assert.match(doc.openapi, /^3\./)
     assert.ok(doc.paths["/api/entities/{id}"]?.get, "missing entity lookup")
   })],
   ["/.well-known/api-catalog", "application/linkset+json", json<ReturnType<typeof Discovery.apiCatalog>>((doc) => {
-    assert.ok(doc.linkset.some((entry) => entry.anchor === `${site}/api` && entry["service-desc"].some((link) => link.href === `${site}/openapi.json`)), "missing API description link")
+    assert.ok(doc.linkset.some((entry) => entry.anchor === `${SITE}/api` && entry["service-desc"].some((link) => link.href === `${SITE}/openapi.json`)), "missing API description link")
   })],
   ["/.well-known/mcp.json", "application/json", json<ReturnType<typeof Discovery.mcpManifest>>((doc) => {
-    assert.equal(doc.url, `${site}/mcp`)
-    assert.equal(doc.serverCard, `${site}${card}`)
+    assert.equal(doc.url, `${SITE}/mcp`)
+    assert.equal(doc.serverCard, `${SITE}${card}`)
   })],
   [card, "application/json", json<ReturnType<typeof Discovery.serverCard>>((doc) => {
-    assert.equal(doc.transport.endpoint, `${site}/mcp`)
+    assert.equal(doc.transport.endpoint, `${SITE}/mcp`)
     assert.equal(doc.transport.type, "streamable-http")
     assert.ok(doc.tools.some((tool) => tool.name === "get_entity"), "missing get_entity tool")
   })],
   [agent, "application/json", json<ReturnType<typeof Discovery.agentCard>>((doc) => {
-    assert.equal(doc.url, `${site}/a2a`)
+    assert.equal(doc.url, `${SITE}/a2a`)
     assert.ok(doc.skills.some((entry) => entry.id === "search-atlas"), "missing search skill")
   })],
   ["/.well-known/ai-catalog.json", "application/json", json<ReturnType<typeof Discovery.aiCatalog>>((doc) => {
     for (const path of [card, agent, "/openapi.json", skill]) {
-      assert.ok(doc.entries.some((entry) => entry.url === `${site}${path}`), `missing catalog link ${path}`)
+      assert.ok(doc.entries.some((entry) => entry.url === `${SITE}${path}`), `missing catalog link ${path}`)
     }
   })],
   [skillIndex, "application/json", includes(skill)],
   [skill, "text/markdown", includes("name: leonida-atlas", "/api/entities", "unknown")],
-  ["/.well-known/search?q=thrax", "text/markdown", includes("# Search results", `${site}${entity}`)],
-  [entity, "text/html", negotiated(includes(`<link rel="canonical" href="${site}${entity}">`, "<h1>", "Thrax"))],
-  [entity, "text/markdown", negotiated(includes(`Canonical: ${site}${entity}`, "Thrax", "## Facts"))],
-  [`${entity}.md`, "text/markdown", includes(`Canonical: ${site}${entity}`, "## Facts")]
+  ["/.well-known/search?q=thrax", "text/markdown", includes("# Search results", `${SITE}${entity}`)],
+  [entity, "text/html", negotiated(includes(`<link rel="canonical" href="${SITE}${entity}">`, "<h1>", "Thrax"))],
+  [entity, "text/markdown", negotiated(includes(`Canonical: ${SITE}${entity}`, "Thrax", "## Facts"))],
+  [`${entity}.md`, "text/markdown", includes(`Canonical: ${SITE}${entity}`, "## Facts")]
 ]
 
 async function readBounded(response: Response) {
@@ -86,7 +86,7 @@ export async function checkAgentReadiness(send: (request: Request) => Promise<Re
   for (const [path, mime, check] of probes) {
     try {
       deadline.throwIfAborted()
-      const response = await send(new Request(`${site}${path}`, {
+      const response = await send(new Request(new URL(path, SITE), {
         headers: { accept: mime },
         redirect: "error",
         signal: AbortSignal.any([deadline, AbortSignal.timeout(10_000)])
@@ -116,5 +116,5 @@ export async function checkAgentReadiness(send: (request: Request) => Promise<Re
 }
 
 if (import.meta.main) {
-  console.log(`${await checkAgentReadiness()} agent readiness probes passed: ${site}`)
+  console.log(`${await checkAgentReadiness()} agent readiness probes passed: ${SITE}`)
 }

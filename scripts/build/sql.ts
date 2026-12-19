@@ -1,5 +1,13 @@
 import type { AtlasData } from "../../src/domain/Atlas.ts"
+import { SITE } from "../../src/domain/Catalogue.ts"
 import type { Entity } from "../../src/domain/Knowledge.ts"
+
+/**
+ * data/atlas.json with its record URLs moved to this site. The file is upstream's (phall1/leonida-atlas), which
+ * bakes in its own host; rewriting on read keeps the file identical to upstream so data syncs merge cleanly.
+ */
+export const readAtlas = async (root: string): Promise<AtlasData> =>
+  JSON.parse((await Bun.file(`${root}data/atlas.json`).text()).replaceAll("https://gta.phall.io", SITE)) as AtlasData
 
 /** Separates the statements of the generated SQL script, so they run one at a time. */
 export const STATEMENT_SEPARATOR = "\n-- @@\n"

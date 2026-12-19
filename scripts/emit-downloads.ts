@@ -8,10 +8,11 @@ import { AtlasData } from "../src/domain/Atlas.ts"
 import { Schema } from "effect"
 import { SITE } from "../src/domain/Catalogue.ts"
 import { toLngLat } from "../src/domain/World.ts"
+import { readAtlas } from "./build/sql.ts"
 
 const root = new URL("../", import.meta.url).pathname
 const out = `${root}public/downloads`
-const atlas = Schema.decodeUnknownSync(AtlasData)(await Bun.file(`${root}data/atlas.json`).json())
+const atlas = Schema.decodeUnknownSync(AtlasData)(await readAtlas(root))
 const { version } = (await Bun.file(`${root}public/data/atlas-version.json`).json()) as { version: string }
 
 const files: Array<{ name: string; description: string; mediaType: string; body: string }> = [
