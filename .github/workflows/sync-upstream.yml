@@ -1,0 +1,80 @@
+# Weekly: merge phall1/leonida-atlas into main and redeploy.
+# A clean merge that passes the checks goes straight to main. A conflict, or a
+# merge that fails the checks, opens (or refreshes) a PR from the `upstream-sync`
+# branch instead, for a human to resolve.
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: "0 9 * * 1" # Mondays 09:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Merge upstream
+        id: merge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/phall1/leonida-atlas.git
+          git fetch --quiet upstream main
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "Already up to date with upstream."
+            echo "state=current" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if ! git merge --no-edit upstream/main; then
+            # Files this fork deleted (the Cloudflare backend) stay deleted when upstream edits them.
+            git status --porcelain | awk '$1 == "DU" { print $2 }' | xargs -r git rm --quiet
+            if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
+              git diff --name-only --diff-filter=U
+              git merge --abort
+              echo "state=conflict" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            git commit --no-edit
+          fi
+          echo "state=merged" >> "$GITHUB_OUTPUT"
+
+      - if: steps.merge.outputs.state == 'merged'
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Check the merge
+        id: check
+        if: steps.merge.outputs.state == 'merged'
+        continue-on-error: true
+        run: bun install --frozen-lockfile && bun run check
+
+      - name: Push to main and deploy
+        if: steps.merge.outputs.state == 'merged' && steps.check.outcome == 'success'
+        run: |
+          git push origin HEAD:main
+          # A push made with this workflow's token does not start other workflows: start the deploy explicitly.
+          gh workflow run ci.yml --ref main
+
+      - name: Open a PR for a human
+        if: steps.merge.outputs.state == 'conflict' || (steps.merge.outputs.state == 'merged' && steps.check.outcome != 'success')
+        run: |
+          reason="${{ steps.merge.outputs.state == 'conflict' && 'conflicts with this fork' || 'fails `bun run check` after merging' }}"
+          git push --force origin upstream/main:refs/heads/upstream-sync
+          body="Upstream (phall1/leonida-atlas) has new commits, but merging them ${reason}. Resolve on this branch, then merge. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          gh pr create --base main --head upstream-sync --title "Sync upstream: needs a human" --body "$body" \
+            || gh pr comment upstream-sync --body "$body"
+          exit 1
